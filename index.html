@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webhook Data Dashboard</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --danger: #e63946;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --gray-light: #e9ecef;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background-color: #f5f7fb;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: white;
+            box-shadow: var(--shadow);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .search-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid var(--gray-light);
+            border-radius: var(--border-radius);
+            width: 250px;
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--gray-light);
+            color: var(--dark);
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        /* Main Layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .legend {
+            display: flex;
+            gap: 15px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-request {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .badge-response {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        /* Table */
+        .table-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: var(--gray-light);
+        }
+
+        th {
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        th:hover {
+            background: #dee2e6;
+        }
+
+        th.sort-asc::after {
+            content: " ↑";
+        }
+
+        th.sort-desc::after {
+            content: " ↓";
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        tbody tr.selected {
+            background: #e3f2fd;
+        }
+
+        tbody tr.paired {
+            background: #f3e5f5;
+        }
+
+        td {
+            padding: 12px 15px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray);
+        }
+
+        /* Details Panel */
+        .details-panel {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            position: sticky;
+            top: 100px;
+            max-height: calc(100vh - 140px);
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .details-panel {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                width: 100%;
+                height: 100%;
+                z-index: 1000;
+                transition: var(--transition);
+                border-radius: 0;
+            }
+
+            .details-panel.open {
+                right: 0;
+            }
+
+            .panel-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 999;
+                display: none;
+            }
+
+            .panel-overlay.open {
+                display: block;
+            }
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .close-panel {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray);
+        }
+
+        .close-panel:hover {
+            color: var(--dark);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            color: var(--gray);
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-weight: 600;
+        }
+
+        /* Data Viewer */
+        .data-viewer {
+            margin-top: 20px;
+        }
+
+        .viewer-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--gray-light);
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--gray);
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .viewer-content {
+            min-height: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--gray-light);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            background: #fafafa;
+        }
+
+        .json-viewer {
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            white-space: pre-wrap;
+        }
+
+        .json-key {
+            color: #d73a49;
+        }
+
+        .json-string {
+            color: #032f62;
+        }
+
+        .json-number {
+            color: #005cc5;
+        }
+
+        .json-boolean {
+            color: #6f42c1;
+        }
+
+        .json-null {
+            color: #6f42c1;
+        }
+
+        .json-toggle {
+            cursor: pointer;
+            color: #6a737d;
+            margin-right: 5px;
+        }
+
+        .json-toggle::before {
+            content: "▶";
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+
+        .json-toggle.expanded::before {
+            transform: rotate(90deg);
+        }
+
+        .json-collapsed {
+            color: #6a737d;
+            font-style: italic;
+        }
+
+        .table-viewer {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table-viewer th,
+        .table-viewer td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        .table-viewer th {
+            background: var(--gray-light);
+            font-weight: 600;
+        }
+
+        .table-viewer tr:last-child td {
+            border-bottom: none;
+        }
+
+        .copy-btn {
+            background: none;
+            border: none;
+            color: var(--gray);
+            cursor: pointer;
+            padding: 2px 5px;
+            border-radius: 3px;
+            transition: var(--transition);
+        }
+
+        .copy-btn:hover {
+            background: var(--gray-light);
+            color: var(--dark);
+        }
+
+        .copy-all-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .search-data {
+            margin-bottom: 10px;
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--gray-light);
+            border-radius: var(--border-radius);
+        }
+
+        /* Pairing Section */
+        .pairing-section {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--gray-light);
+        }
+
+        .pairing-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .paired-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--gray-light);
+            border-radius: var(--border-radius);
+            margin-bottom: 8px;
+        }
+
+        .jump-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .jump-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--dark);
+            color: white;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Loading */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+        }
+
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">HP API Dashboard</div>
+                <div class="search-container">
+                    <input type="text" class="search-input" id="searchInput" placeholder="Search...">
+                    <button class="btn btn-primary" id="refreshBtn">
+                        <span id="refreshText">Refresh</span>
+                        <span id="refreshSpinner" class="loading" style="display: none;"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="controls">
+            <div class="sort-controls">
+                <button class="btn btn-secondary" id="sortToggle">Sort: Newest First</button>
+            </div>
+            <div class="legend">
+                <div class="badge badge-request">Request</div>
+                <div class="badge badge-response">Response</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="table-container">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <!-- <th data-sort="timestamp">Time</th> -->
+                            <th data-sort="task_id">Task ID</th>
+                            <th data-sort="type">Type</th>
+                            <th data-sort="key">Key</th>
+                            <th data-sort="SYSTEM">System</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Data will be populated here -->
+                    </tbody>
+                </table>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <h3>No data available</h3>
+                    <p>Try refreshing or check your connection</p>
+                </div>
+            </div>
+
+            <div class="details-panel" id="detailsPanel">
+                <div class="panel-header">
+                    <div class="panel-title">Record Details</div>
+                    <button class="close-panel" id="closePanel">×</button>
+                </div>
+                <div id="panelContent">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Task ID</span>
+                            <span class="info-value" id="detailTaskId">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Type</span>
+                            <span class="info-value" id="detailType">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">System</span>
+                            <span class="info-value" id="detailSystem">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Timestamp</span>
+                            <span class="info-value" id="detailTimestamp">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Key</span>
+                            <span class="info-value" id="detailKey">-</span>
+                        </div>
+                    </div>
+
+                    <div class="data-viewer">
+                        <div class="viewer-tabs">
+                            <button class="tab active" data-tab="json">JSON View</button>
+                            <button class="tab" data-tab="table">Table View</button>
+                        </div>
+                        <div class="viewer-content">
+                            <div id="jsonView" class="json-viewer"></div>
+                            <div id="tableView" class="table-viewer-container" style="display: none;">
+                                <input type="text" class="search-data" id="searchData" placeholder="Search fields...">
+                                <table class="table-viewer" id="dataFieldsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Field</th>
+                                            <th>Value</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dataFieldsBody">
+                                        <!-- Flattened data will be populated here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="copy-all-btns">
+                            <button class="btn btn-secondary" id="copyJsonBtn">Copy JSON</button>
+                            <button class="btn btn-secondary" id="copyAllFieldsBtn">Copy All Fields</button>
+                        </div>
+                    </div>
+
+                    <div class="pairing-section">
+                        <div class="pairing-title">Related Records</div>
+                        <div id="pairedRecords">
+                            <!-- Paired records will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel-overlay" id="panelOverlay"></div>
+
+    <div class="toast" id="toast">Copied!</div>
+
+    <script>
+        // Configuration
+        const WEBHOOK_URL = 'https://elastic.snaplogic.com/api/1/rest/slsched/feed/DfCapitalProd/monitoring_and_logging/hire_purchase/HP_S3_Dump_Manager_Task_2'; // Set your webhook URL here
+        const USE_SAMPLE_DATA = !WEBHOOK_URL; // Use sample data if no URL provided
+
+        // Sample data for offline testing
+        const SAMPLE_DATA = [
+            {
+                "key": "BWA_Request",
+                "data": "{\"name\":\"Jane Doe\",\"address\":\"1 High St\",\"account\":\"****1234\"}",
+                "task_id": "A-0137",
+                "SYSTEM": "BWA",
+                "type": "request",
+                "timestamp": "2025-09-23T12:00:03Z"
+            },
+            {
+                "key": "BWA_Response",
+                "data": "{\"decision\":\"CONTINUE\",\"decisionReasons\":\"exact match on person, exact match on address, bank account matched\"}",
+                "task_id": "A-0137",
+                "SYSTEM": "BWA",
+                "type": "response",
+                "timestamp": "2025-09-23T12:00:05Z"
+            },
+            {
+                "key": "KYC_Request",
+                "data": "{\"customer\":{\"firstName\":\"John\",\"lastName\":\"Smith\",\"age\":35,\"address\":{\"street\":\"123 Main St\",\"city\":\"Springfield\",\"zip\":\"12345\"}},\"products\":[\"checking\",\"savings\"]}",
+                "task_id": "A-0138",
+                "SYSTEM": "KYC",
+                "type": "request",
+                "timestamp": "2025-09-23T12:05:17Z"
+            },
+            {
+                "key": "KYC_Response",
+                "data": "{\"status\":\"APPROVED\",\"riskScore\":12,\"flags\":[],\"reviewRequired\":false}",
+                "task_id": "A-0138",
+                "SYSTEM": "KYC",
+                "type": "response",
+                "timestamp": "2025-09-23T12:05:22Z"
+            },
+            {
+                "key": "FRAUD_Request",
+                "data": "{\"transaction\":{\"amount\":250.75,\"currency\":\"USD\",\"merchant\":\"Online Store Inc.\"},\"user\":{\"id\":\"U-789\",\"device\":\"Mobile\"}}",
+                "task_id": "A-0139",
+                "SYSTEM": "FRAUD",
+                "type": "request",
+                "timestamp": "2025-09-23T12:10:45Z"
+            }
+        ];
+
+        // Application state
+        let state = {
+            data: [],
+            filteredData: [],
+            sortDirection: 'desc', // 'asc' or 'desc'
+            searchTerm: '',
+            selectedRecord: null,
+            currentTab: 'json'
+        };
+
+        // DOM elements
+        const elements = {
+            tableBody: document.getElementById('tableBody'),
+            emptyState: document.getElementById('emptyState'),
+            searchInput: document.getElementById('searchInput'),
+            refreshBtn: document.getElementById('refreshBtn'),
+            refreshText: document.getElementById('refreshText'),
+            refreshSpinner: document.getElementById('refreshSpinner'),
+            sortToggle: document.getElementById('sortToggle'),
+            detailsPanel: document.getElementById('detailsPanel'),
+            closePanel: document.getElementById('closePanel'),
+            panelContent: document.getElementById('panelContent'),
+            panelOverlay: document.getElementById('panelOverlay'),
+            toast: document.getElementById('toast'),
+            // Detail elements
+            detailTaskId: document.getElementById('detailTaskId'),
+            detailType: document.getElementById('detailType'),
+            detailSystem: document.getElementById('detailSystem'),
+            detailTimestamp: document.getElementById('detailTimestamp'),
+            detailKey: document.getElementById('detailKey'),
+            // Data viewer elements
+            jsonView: document.getElementById('jsonView'),
+            tableView: document.getElementById('tableView'),
+            dataFieldsTable: document.getElementById('dataFieldsTable'),
+            dataFieldsBody: document.getElementById('dataFieldsBody'),
+            searchData: document.getElementById('searchData'),
+            copyJsonBtn: document.getElementById('copyJsonBtn'),
+            copyAllFieldsBtn: document.getElementById('copyAllFieldsBtn'),
+            pairedRecords: document.getElementById('pairedRecords'),
+            tabs: document.querySelectorAll('.tab')
+        };
+
+        // Utility functions
+        const utils = {
+            // Format timestamp to human-readable format
+            formatTime(timestamp) {
+                if (!timestamp) return 'Unknown';
+                
+                try {
+                    const date = new Date(timestamp);
+                    if (isNaN(date.getTime())) return 'Invalid date';
+                    
+                    const options = { 
+                        day: '2-digit', 
+                        month: 'short', 
+                        year: 'numeric',
+                        hour: '2-digit', 
+                        minute: '2-digit'
+                    };
+                    
+                    return date.toLocaleDateString('en-GB', options) + 
+                           ' (' + date.toLocaleTimeString() + ')';
+                } catch (error) {
+                    console.error('Error formatting time:', error);
+                    return 'Error';
+                }
+            },
+
+            // Safely parse JSON
+            safeParseJSON(str) {
+                try {
+                    return { ok: true, value: JSON.parse(str) };
+                } catch (error) {
+                    return { ok: false, error: error.message };
+                }
+            },
+
+            // Flatten JSON into path-value pairs
+            flattenJSON(obj, prefix = '') {
+                const result = [];
+                
+                if (obj === null || obj === undefined) {
+                    return result;
+                }
+                
+                const processValue = (value, key) => {
+                    const newPrefix = prefix ? `${prefix}.${key}` : key;
+                    
+                    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                        // Object - recurse
+                        result.push(...utils.flattenJSON(value, newPrefix));
+                    } else if (Array.isArray(value)) {
+                        // Array - handle each element
+                        if (value.length === 0) {
+                            result.push({ path: newPrefix, value: '[]' });
+                        } else {
+                            value.forEach((item, index) => {
+                                if (typeof item === 'object' && item !== null) {
+                                    result.push(...utils.flattenJSON(item, `${newPrefix}[${index}]`));
+                                } else {
+                                    result.push({ path: `${newPrefix}[${index}]`, value: String(item) });
+                                }
+                            });
+                        }
+                    } else {
+                        // Primitive value
+                        result.push({ 
+                            path: newPrefix, 
+                            value: value === null ? 'null' : String(value) 
+                        });
+                    }
+                };
+                
+                if (prefix === '') {
+                    // Root level
+                    Object.keys(obj).forEach(key => {
+                        processValue(obj[key], key);
+                    });
+                } else {
+                    processValue(obj, prefix);
+                }
+                
+                return result;
+            },
+
+            // Copy text to clipboard
+            async copy(text) {
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                        return true;
+                    } else {
+                        // Fallback for older browsers
+                        const textArea = document.createElement('textarea');
+                        textArea.value = text;
+                        textArea.style.position = 'fixed';
+                        textArea.style.opacity = '0';
+                        document.body.appendChild(textArea);
+                        textArea.select();
+                        const success = document.execCommand('copy');
+                        document.body.removeChild(textArea);
+                        return success;
+                    }
+                } catch (error) {
+                    console.error('Failed to copy:', error);
+                    return false;
+                }
+            },
+
+            // Debounce function
+            debounce(func, wait) {
+                let timeout;
+                return function executedFunction(...args) {
+                    const later = () => {
+                        clearTimeout(timeout);
+                        func(...args);
+                    };
+                    clearTimeout(timeout);
+                    timeout = setTimeout(later, wait);
+                };
+            },
+
+            // Show toast message
+            showToast(message) {
+                elements.toast.textContent = message;
+                elements.toast.classList.add('show');
+                
+                setTimeout(() => {
+                    elements.toast.classList.remove('show');
+                }, 2000);
+            }
+        };
+
+        // Data fetching
+        async function fetchData() {
+            elements.refreshText.style.display = 'none';
+            elements.refreshSpinner.style.display = 'inline-block';
+            
+            try {
+                let data;
+                
+                if (USE_SAMPLE_DATA) {
+                    // Use sample data with a delay to simulate network request
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    data = SAMPLE_DATA;
+                } else {
+                    const response =  await fetch(`https://cors-anywhere.herokuapp.com/${WEBHOOK_URL}`, {
+    headers: { 
+        'Authorization': 'Bearer 8UKn1ODKqicxivs3aapZQHpcnFJHp1ZK',
+        'Accept': 'application/json'
+    }
+});
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    data = await response.json();
+                }
+                
+                // Validate data structure
+                if (!Array.isArray(data)) {
+                    throw new Error('Expected an array of records');
+                }
+                
+                // Process and validate each record
+                const processedData = data.map((record, index) => {
+                    // Add index for stable sorting if timestamp is missing
+                    return {
+                        ...record,
+                        _index: index,
+                        _hasValidTimestamp: !!record.timestamp && !isNaN(new Date(record.timestamp).getTime())
+                    };
+                });
+                
+                state.data = processedData;
+                applyFiltersAndSort();
+                renderTable();
+                
+                // Show warning if any records have invalid timestamps
+                const invalidTimestamps = state.data.filter(record => !record._hasValidTimestamp);
+                if (invalidTimestamps.length > 0) {
+                    console.warn(`${invalidTimestamps.length} records have invalid timestamps, using index for ordering`);
+                }
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                
+                // Show error message
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-message';
+                errorDiv.innerHTML = `
+                    <strong>Error loading data:</strong> ${error.message}
+                    <button class="btn btn-primary" style="margin-left: 10px;" onclick="fetchData()">Retry</button>
+                `;
+                
+                // Remove existing error message if any
+                const existingError = document.querySelector('.error-message');
+                if (existingError) {
+                    existingError.remove();
+                }
+                
+                document.querySelector('.container').insertBefore(errorDiv, document.querySelector('.controls'));
+                
+                // If we have no data, show empty state
+                if (state.data.length === 0) {
+                    elements.emptyState.style.display = 'block';
+                    elements.tableBody.innerHTML = '';
+                }
+            } finally {
+                elements.refreshText.style.display = 'inline-block';
+                elements.refreshSpinner.style.display = 'none';
+            }
+        }
+
+        // Filter and sort data
+        function applyFiltersAndSort() {
+            let filtered = state.data;
+            
+            // Apply search filter
+            if (state.searchTerm) {
+                const term = state.searchTerm.toLowerCase();
+                filtered = filtered.filter(record => {
+                    // Search in basic fields
+                    const basicMatch = 
+                        record.task_id?.toLowerCase().includes(term) ||
+                        record.key?.toLowerCase().includes(term) ||
+                        record.SYSTEM?.toLowerCase().includes(term) ||
+                        record.type?.toLowerCase().includes(term);
+                    
+                    if (basicMatch) return true;
+                    
+                    // Search in parsed data
+                    const parsed = utils.safeParseJSON(record.data);
+                    if (parsed.ok) {
+                        // Convert JSON to string for searching
+                        const jsonString = JSON.stringify(parsed.value).toLowerCase();
+                        return jsonString.includes(term);
+                    }
+                    
+                    return false;
+                });
+            }
+            
+            // Apply sorting
+            filtered.sort((a, b) => {
+                let aTime, bTime;
+                
+                // Use timestamp if valid, otherwise use index
+                if (a._hasValidTimestamp) {
+                    aTime = new Date(a.timestamp).getTime();
+                } else {
+                    aTime = a._index;
+                }
+                
+                if (b._hasValidTimestamp) {
+                    bTime = new Date(b.timestamp).getTime();
+                } else {
+                    bTime = b._index;
+                }
+                
+                // Sort by time
+                if (state.sortDirection === 'desc') {
+                    return bTime - aTime;
+                } else {
+                    return aTime - bTime;
+                }
+            });
+            
+            state.filteredData = filtered;
+        }
+
+        // Render table
+        function renderTable() {
+            if (state.filteredData.length === 0) {
+                elements.emptyState.style.display = 'block';
+                elements.tableBody.innerHTML = '';
+                return;
+            }
+            
+            elements.emptyState.style.display = 'none';
+            
+            const rows = state.filteredData.map(record => {
+                const isSelected = state.selectedRecord && 
+                                  state.selectedRecord.task_id === record.task_id &&
+                                  state.selectedRecord.type === record.type &&
+                                  state.selectedRecord.timestamp === record.timestamp;
+                
+                const isPaired = state.selectedRecord && 
+                                state.selectedRecord.task_id === record.task_id &&
+                                !isSelected;
+                
+                let rowClass = '';
+                if (isSelected) rowClass = 'selected';
+                else if (isPaired) rowClass = 'paired';
+                
+                return `
+                    <tr class="${rowClass}" data-task-id="${record.task_id}" data-type="${record.type}" data-timestamp="${record.timestamp}">
+                       <!-- <td>${utils.formatTime(record.timestamp)}${!record._hasValidTimestamp ? '<div class="warning">Invalid timestamp</div>' : ''}</td> -->
+                        <td>${record.task_id || '-'}</td>
+                        <td><span class="badge ${record.type === 'request' ? 'badge-request' : 'badge-response'}">${record.type}</span></td>
+                        <td>${record.key || '-'}</td>
+                        <td>${record.SYSTEM || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            elements.tableBody.innerHTML = rows;
+            
+            // Add click handlers to rows
+            elements.tableBody.querySelectorAll('tr').forEach((row, index) => {
+                row.addEventListener('click', () => {
+                    selectRecord(state.filteredData[index]);
+                });
+            });
+        }
+
+        // Select a record
+        function selectRecord(record) {
+            state.selectedRecord = record;
+            
+            // Highlight paired rows
+            highlightByTaskId(record.task_id);
+            
+            // Update details panel
+            updateDetailsPanel(record);
+            
+            // Show panel on mobile
+            if (window.innerWidth <= 768) {
+                elements.detailsPanel.classList.add('open');
+                elements.panelOverlay.classList.add('open');
+            }
+        }
+
+        // Highlight rows by task ID
+        function highlightByTaskId(taskId) {
+            // Remove existing highlights
+            document.querySelectorAll('tr.selected, tr.paired').forEach(row => {
+                row.classList.remove('selected', 'paired');
+            });
+            
+            // Add highlights
+            document.querySelectorAll(`tr[data-task-id="${taskId}"]`).forEach(row => {
+                const isSelected = state.selectedRecord && 
+                                  state.selectedRecord.task_id === taskId &&
+                                  state.selectedRecord.type === row.dataset.type &&
+                                  state.selectedRecord.timestamp === row.dataset.timestamp;
+                
+                if (isSelected) {
+                    row.classList.add('selected');
+                } else {
+                    row.classList.add('paired');
+                }
+            });
+        }
+
+        // Update details panel
+        function updateDetailsPanel(record) {
+            // Basic info
+            elements.detailTaskId.textContent = record.task_id || '-';
+            elements.detailType.innerHTML = `<span class="badge ${record.type === 'request' ? 'badge-request' : 'badge-response'}">${record.type}</span>`;
+            elements.detailSystem.textContent = record.SYSTEM || '-';
+            elements.detailTimestamp.textContent = record.timestamp || '-';
+            elements.detailTimestamp.title = record.timestamp ? new Date(record.timestamp).toString() : '';
+            elements.detailKey.textContent = record.key || '-';
+            
+            // Parse and display data
+            const parsed = utils.safeParseJSON(record.data);
+            
+            if (parsed.ok) {
+                renderJsonView(parsed.value);
+                renderTableView(parsed.value);
+                
+                // Enable table view tab
+                elements.tabs[1].disabled = false;
+                elements.tabs[1].title = '';
+            } else {
+                // Show error for invalid JSON
+                elements.jsonView.innerHTML = `<div style="color: #dc3545;">Error parsing JSON: ${parsed.error}</div>`;
+                elements.dataFieldsBody.innerHTML = '<tr><td colspan="3">Invalid JSON data</td></tr>';
+                
+                // Disable table view tab
+                elements.tabs[1].disabled = true;
+                elements.tabs[1].title = 'Table view unavailable for invalid JSON';
+            }
+            
+            // Show paired records
+            showPairedRecords(record);
+        }
+
+        // Render JSON view
+        function renderJsonView(data) {
+            let indentLevel = 0;
+            
+            const formatValue = (value, key = null) => {
+                const indent = '  '.repeat(indentLevel);
+                let html = '';
+                
+                if (value === null) {
+                    html += `<span class="json-null">null</span>`;
+                } else if (typeof value === 'boolean') {
+                    html += `<span class="json-boolean">${value}</span>`;
+                } else if (typeof value === 'number') {
+                    html += `<span class="json-number">${value}</span>`;
+                } else if (typeof value === 'string') {
+                    html += `<span class="json-string">"${value}"</span>`;
+                } else if (Array.isArray(value)) {
+                    if (value.length === 0) {
+                        html += `[]`;
+                    } else {
+                        html += `[<span class="json-toggle" data-key="${key}"></span><div class="json-content" id="content-${key}" style="display: none;">`;
+                        indentLevel++;
+                        
+                        value.forEach((item, index) => {
+                            html += `<div>${'  '.repeat(indentLevel)}${formatValue(item, `${key}[${index}]`)}${index < value.length - 1 ? ',' : ''}</div>`;
+                        });
+                        
+                        indentLevel--;
+                        html += `</div><div class="json-collapsed" id="collapsed-${key}">... ${value.length} items</div>]`;
+                    }
+                } else if (typeof value === 'object') {
+                    const keys = Object.keys(value);
+                    
+                    if (keys.length === 0) {
+                        html += `{}`;
+                    } else {
+                        html += `{<span class="json-toggle" data-key="${key}"></span><div class="json-content" id="content-${key}" style="display: none;">`;
+                        indentLevel++;
+                        
+                        keys.forEach((k, index) => {
+                            html += `<div>${'  '.repeat(indentLevel)}<span class="json-key">"${k}"</span>: ${formatValue(value[k], k)}${index < keys.length - 1 ? ',' : ''}</div>`;
+                        });
+                        
+                        indentLevel--;
+                        html += `</div><div class="json-collapsed" id="collapsed-${key}">... ${keys.length} properties</div>}`;
+                    }
+                }
+                
+                return html;
+            };
+            
+            elements.jsonView.innerHTML = formatValue(data, 'root');
+            
+            // Add toggle handlers
+            elements.jsonView.querySelectorAll('.json-toggle').forEach(toggle => {
+                toggle.addEventListener('click', function() {
+                    const key = this.dataset.key;
+                    const content = document.getElementById(`content-${key}`);
+                    const collapsed = document.getElementById(`collapsed-${key}`);
+                    
+                    if (content.style.display === 'none') {
+                        content.style.display = 'block';
+                        collapsed.style.display = 'none';
+                        this.classList.add('expanded');
+                    } else {
+                        content.style.display = 'none';
+                        collapsed.style.display = 'inline';
+                        this.classList.remove('expanded');
+                    }
+                });
+            });
+            
+            // Add copy buttons for top-level properties
+            if (typeof data === 'object' && data !== null) {
+                const keys = Object.keys(data);
+                keys.forEach(key => {
+                   const keyElement = Array.from(elements.jsonView.querySelectorAll('.json-key')).find(el => 
+    el.textContent === `"${key}"`
+);
+                    if (keyElement) {
+                        const copyBtn = document.createElement('button');
+                        copyBtn.className = 'copy-btn';
+                        copyBtn.innerHTML = '📋';
+                        copyBtn.title = 'Copy value';
+                        copyBtn.addEventListener('click', async (e) => {
+                            e.stopPropagation();
+                            const success = await utils.copy(JSON.stringify(data[key], null, 2));
+                            if (success) {
+                                utils.showToast('Value copied!');
+                            }
+                        });
+                        
+                        keyElement.parentNode.insertBefore(copyBtn, keyElement.nextSibling);
+                    }
+                });
+            }
+        }
+
+        // Render table view
+        function renderTableView(data) {
+            const flattened = utils.flattenJSON(data);
+            
+            let rows = flattened.map(item => {
+                return `
+                    <tr>
+                        <td>${item.path}</td>
+                        <td>${item.value}</td>
+                        <td><button class="copy-btn" data-value="${item.value.replace(/"/g, '&quot;')}">📋</button></td>
+                    </tr>
+                `;
+            }).join('');
+            
+            if (flattened.length === 0) {
+                rows = '<tr><td colspan="3">No data to display</td></tr>';
+            }
+            
+            elements.dataFieldsBody.innerHTML = rows;
+            
+            // Add copy handlers
+            elements.dataFieldsBody.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const value = btn.dataset.value;
+                    const success = await utils.copy(value);
+                    if (success) {
+                        utils.showToast('Value copied!');
+                    }
+                });
+            });
+            
+            // Add search functionality
+            elements.searchData.addEventListener('input', utils.debounce(() => {
+                const term = elements.searchData.value.toLowerCase();
+                
+                elements.dataFieldsBody.querySelectorAll('tr').forEach(row => {
+                    const path = row.cells[0].textContent.toLowerCase();
+                    const value = row.cells[1].textContent.toLowerCase();
+                    
+                    if (path.includes(term) || value.includes(term)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            }, 300));
+        }
+
+        // Show paired records
+        function showPairedRecords(record) {
+            const paired = state.data.filter(r => 
+                r.task_id === record.task_id && 
+                (r.type !== record.type || r.timestamp !== record.timestamp)
+            );
+            
+            if (paired.length === 0) {
+                elements.pairedRecords.innerHTML = '<div>No related records found</div>';
+                return;
+            }
+            
+            const pairedHTML = paired.map(r => {
+                return `
+                    <div class="paired-item">
+                        <div>
+                            <strong>${r.type}</strong> • ${utils.formatTime(r.timestamp)}
+                        </div>
+                        <a class="jump-link" data-task-id="${r.task_id}" data-type="${r.type}" data-timestamp="${r.timestamp}">Jump to</a>
+                    </div>
+                `;
+            }).join('');
+            
+            elements.pairedRecords.innerHTML = pairedHTML;
+            
+            // Add jump handlers
+            elements.pairedRecords.querySelectorAll('.jump-link').forEach(link => {
+                link.addEventListener('click', () => {
+                    const taskId = link.dataset.taskId;
+                    const type = link.dataset.type;
+                    const timestamp = link.dataset.timestamp;
+                    
+                    // Find the record
+                    const record = state.data.find(r => 
+                        r.task_id === taskId && 
+                        r.type === type && 
+                        r.timestamp === timestamp
+                    );
+                    
+                    if (record) {
+                        selectRecord(record);
+                        
+                        // Scroll to the row in the table
+                        const row = document.querySelector(`tr[data-task-id="${taskId}"][data-type="${type}"][data-timestamp="${timestamp}"]`);
+                        if (row) {
+                            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            
+                            // Add temporary highlight
+                            row.style.backgroundColor = '#fff3cd';
+                            setTimeout(() => {
+                                row.style.backgroundColor = '';
+                            }, 2000);
+                        }
+                    }
+                });
+            });
+        }
+
+        // Initialize the application
+        function init() {
+            // Set up event listeners
+            elements.searchInput.addEventListener('input', utils.debounce(() => {
+                state.searchTerm = elements.searchInput.value;
+                applyFiltersAndSort();
+                renderTable();
+            }, 300));
+            
+            elements.refreshBtn.addEventListener('click', fetchData);
+            
+            elements.sortToggle.addEventListener('click', () => {
+                state.sortDirection = state.sortDirection === 'desc' ? 'asc' : 'desc';
+                elements.sortToggle.textContent = `Sort: ${state.sortDirection === 'desc' ? 'Newest First' : 'Oldest First'}`;
+                applyFiltersAndSort();
+                renderTable();
+            });
+            
+            elements.closePanel.addEventListener('click', () => {
+                elements.detailsPanel.classList.remove('open');
+                elements.panelOverlay.classList.remove('open');
+            });
+            
+            elements.panelOverlay.addEventListener('click', () => {
+                elements.detailsPanel.classList.remove('open');
+                elements.panelOverlay.classList.remove('open');
+            });
+            
+            // Tab switching
+            elements.tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    if (tab.disabled) return;
+                    
+                    // Update active tab
+                    elements.tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Show corresponding content
+                    const tabName = tab.dataset.tab;
+                    if (tabName === 'json') {
+                        elements.jsonView.style.display = 'block';
+                        elements.tableView.style.display = 'none';
+                    } else if (tabName === 'table') {
+                        elements.jsonView.style.display = 'none';
+                        elements.tableView.style.display = 'block';
+                    }
+                });
+            });
+            
+            // Copy buttons
+            elements.copyJsonBtn.addEventListener('click', async () => {
+                if (!state.selectedRecord) return;
+                
+                const parsed = utils.safeParseJSON(state.selectedRecord.data);
+                if (parsed.ok) {
+                    const success = await utils.copy(JSON.stringify(parsed.value, null, 2));
+                    if (success) {
+                        utils.showToast('JSON copied!');
+                    }
+                }
+            });
+            
+            elements.copyAllFieldsBtn.addEventListener('click', async () => {
+                if (!state.selectedRecord) return;
+                
+                const parsed = utils.safeParseJSON(state.selectedRecord.data);
+                if (parsed.ok) {
+                    const flattened = utils.flattenJSON(parsed.value);
+                    const text = flattened.map(item => `${item.path}=${item.value}`).join('\n');
+                    
+                    const success = await utils.copy(text);
+                    if (success) {
+                        utils.showToast('All fields copied!');
+                    }
+                }
+            });
+            
+            // Table header sorting
+            document.querySelectorAll('th[data-sort]').forEach(th => {
+                th.addEventListener('click', () => {
+                    // For now, we only support time sorting as per requirements
+                    // But we can extend this in the future
+                    if (th.dataset.sort === 'timestamp') {
+                        elements.sortToggle.click();
+                    }
+                });
+            });
+            
+            // Initial data load
+            fetchData();
+        }
+
+        // Start the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
